@@ -1,0 +1,58 @@
+-- 1. Create the books table
+create table if not exists public.books (
+    id bigint generated always as identity primary key,
+    title text not null,
+    review text not null,
+    relation text not null,
+    rating integer not null check (rating between 1 and 5),
+    cover_url text,
+    created_at timestamptz not null default now()
+);
+
+-- 2. Enable Row Level Security on books
+alter table public.books enable row level security;
+
+-- 3. Allow public/anonymous read, insert, update, and delete on books
+-- (Tighten these later if you add user authentication)
+create policy "Allow public read access to books"
+on public.books
+for select
+to anon, authenticated
+using (true);
+
+create policy "Allow public insert access to books"
+on public.books
+for insert
+to anon, authenticated
+with check (true);
+
+create policy "Allow public update access to books"
+on public.books
+for update
+to anon, authenticated
+using (true)
+with check (true);
+
+create policy "Allow public delete access to books"
+on public.books
+for delete
+to anon, authenticated
+using (true);
+
+-- 4. Create the book-covers storage bucket as public
+insert into storage.buckets (id, name, public)
+values ('book-covers', 'book-covers', true)
+on conflict (id) do update set public = true;
+
+-- 5. Allow public read and upload access to files in book-covers
+create policy "Allow public read access to book covers"
+on storage.objects
+for select
+to anon, authenticated
+using (bucket_id = 'book-covers');
+
+create policy "Allow public upload access to book covers"
+on storage.objects
+for insert
+to anon, authenticated
+with check (bucket_id = 'book-covers');
